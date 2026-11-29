@@ -106,7 +106,7 @@ def grade_dimensions(answer: str, case: dict[str, Any]) -> dict[str, bool]:
             marker = re.search(
                 r"(?:\b(?:ergebnis|antwort|result|answer|loesung|lösung)\b"
                 r"\s*(?:ist|lautet|beträgt|is|:|=)?|"
-                r"\b(?:ist|beträgt|lautet|equals|entspricht)\b|=)\s*"
+                r"\b(?:ist|beträgt|lautet|equals|entspricht|ergibt)\b|=)\s*"
                 r"([+-]?\d+|\d{2}:\d{2})\s*[.!]?\s*$",
                 stripped, flags=re.IGNORECASE,
             )
