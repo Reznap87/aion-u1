@@ -14,6 +14,7 @@ import yaml
 
 from .preflight import check as check_preflight
 from .model_identity import model_identity
+from .health import check_training_metrics, inspect_live_lora
 from ..provenance import sha256_file
 
 from .config import (
@@ -349,6 +350,7 @@ def run_sft(
             AutoTokenizer,
             Trainer,
             TrainingArguments,
+            TrainerCallback,
         )
     except ImportError as exc:
         raise _dependency_error() from exc
@@ -873,6 +875,7 @@ def run_sft(
         "optim": config.training.optim,
         "logging_steps": config.training.logging_steps,
         "logging_first_step": True,
+        "logging_nan_inf_filter": False,
         "save_strategy": (
             config.training.save_strategy
         ),
@@ -940,13 +943,30 @@ def run_sft(
         **arguments
     )
 
-    trainer = Trainer(
+    class FailClosedTrainer(Trainer):
+        def training_step(self, model, inputs, *args, **kwargs):
+            loss = super().training_step(model, inputs, *args, **kwargs)
+            if not bool(torch.isfinite(loss.detach()).all().item()):
+                raise TrainingDataError(
+                    "NaN/Inf beim Training: sofortiger Abbruch statt "
+                    "Schein-Erfolg mit 0-Loss und unverändertem Adapter."
+                )
+            return loss
+
+    class FiniteMetricsCallback(TrainerCallback):
+        def on_log(self, args, state, control, logs=None, **kwargs):
+            if logs:
+                check_training_metrics(logs)
+            return control
+
+    trainer = FailClosedTrainer(
         model=model,
         args=training_arguments,
         train_dataset=train_dataset,
         eval_dataset=eval_dataset,
         data_collator=collate_features,
         processing_class=tokenizer,
+        callbacks=[FiniteMetricsCallback()],
     )
 
     try:
@@ -954,6 +974,13 @@ def run_sft(
             resume_from_checkpoint=(
                 config.run.resume_from_checkpoint
             )
+        )
+        check_training_metrics(result.metrics)
+        for entry in trainer.state.log_history:
+            check_training_metrics(entry)
+        adapter_health = (
+            inspect_live_lora(trainer.model, torch)
+            if config.peft.enabled else None
         )
 
         final_model_dir = output_dir / "final_model"
@@ -992,6 +1019,7 @@ def run_sft(
 
     manifest["status"] = "completed"
     manifest["metrics"] = result.metrics
+    manifest["adapter_health"] = adapter_health
     manifest["token_alignment_mismatches"] = (
         train_dataset.alignment_mismatches
         + (
