@@ -442,3 +442,56 @@ jobs:
           path: build/math_curriculum_v1/
           if-no-files-found: error
           retention-days: 30
+
+  math-v4-approved-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project
+        run: pip install -e ".[dev]"
+      - name: Compile every Python code cell in the V4 notebook
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("training/notebooks/free_gpu_qwen25_v4.ipynb")
+          notebook = json.loads(path.read_text())
+          for i, cell in enumerate(notebook["cells"]):
+              if cell["cell_type"] == "code":
+                  compile("".join(cell["source"]), f"{path} cell {i}", "exec")
+          PY
+      - name: Reverify approved math and previous replay dataset
+        run: python training/run_free_gpu_v4.py --prepare-only
+      - name: Confirm approved counts, family partition and no training
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from aion_u1.training.data import read_jsonl
+          root = Path("build/math_v4")
+          report = json.loads((root/"preflight.json").read_text())
+          assert report["math_approved"] == report["replay_approved"] == 384
+          assert report["train"] == 576 and report["validation"] == 192
+          assert report["train_capabilities"] == {
+              "reasoning.logical":384, "instruction.structured_output":96, "agent.tool_use":96
+          }
+          assert report["validation_capabilities"] == {
+              "reasoning.logical":128, "instruction.structured_output":32, "agent.tool_use":32
+          }
+          assert report["family_overlap"] == report["paid_api_calls"] == 0
+          assert report["training_started"] is False
+          assert all(r["provenance"]["training_approved"] is True for name in ("sft_train.jsonl","sft_eval.jsonl") for r in read_jsonl(root/name))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aion-u1-math-v4-approved-preflight
+          path: build/math_v4/
+          retention-days: 30
+          if-no-files-found: error
