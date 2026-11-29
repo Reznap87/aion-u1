@@ -1,0 +1,81 @@
+name: Offline-v1 independent holdout evaluation
+
+on:
+  push:
+    branches:
+      - feat/holdout-base-adapter
+    paths:
+      - ".github/workflows/offline-v1-holdout.yml"
+      - "evaluations/offline_v1/**"
+      - "src/aion_u1/training/eval_holdout.py"
+      - "tests/test_offline_holdout.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout evaluator
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev,train]"
+
+      - name: Unit tests of independent holdout
+        run: pytest -q tests/test_offline_holdout.py
+
+      - name: Download immutable smoke adapter from successful run 46248558311
+        uses: actions/download-artifact@v4
+        with:
+          name: aion-u1-offline-v1-training-smoke
+          run-id: 46248558311
+          github-token: ${{ github.token }}
+          path: .
+
+      - name: Locate exact LoRA artifact
+        shell: bash
+        run: |
+          mapfile -t adapters < <(find . -type f -name "adapter_model.safetensors" | sort)
+          if [ "${#adapters[@]}" -ne 1 ]; then
+            echo "Expected exactly one safetensors adapter in source artifact" >&2
+            exit 1
+          fi
+          adapter_dir="$(dirname "${adapters[0]}")"
+          test -f "${adapter_dir}/adapter_config.json"
+          echo "AION_ADAPTER_DIR=${adapter_dir}" >> "${GITHUB_ENV}"
+          echo "Adapter located at: ${adapter_dir}"
+
+      - name: Compare base and adapter using the same unseen tasks
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          TOKENIZERS_PARALLELISM: "false"
+        run: |
+          python -m aion_u1.training.eval_holdout \
+            --base-model HuggingFaceTB/SmolLM2-135M-Instruct \
+            --revision 12fd25f77366fa6b3b4b768ec3050bf629380bac \
+            --adapter "${AION_ADAPTER_DIR}" \
+            --suite evaluations/offline_v1/independent_holdout_v1.json \
+            --max-new-tokens 48 \
+            --output reports/offline-v1-base-vs-adapter-holdout.json
+
+      - name: Upload evidence, even if model quality is poor
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aion-u1-offline-v1-holdout-comparison
+          path: reports/offline-v1-base-vs-adapter-holdout.json
+          if-no-files-found: warn
+          retention-days: 30
