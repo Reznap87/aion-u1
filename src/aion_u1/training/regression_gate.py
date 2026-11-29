@@ -100,15 +100,35 @@ def evaluate_upgrade(reference: dict[str, Any], candidate: dict[str, Any],
     digest = reference.get("suite_sha256")
     _require(isinstance(digest, str) and SHA256_RE.fullmatch(digest),
              "Holdout must have a pinned SHA-256")
+    _require(isinstance(reference.get("base_model"), str)
+             and bool(reference["base_model"]), "Missing base-model name")
+    _require(type(reference.get("max_new_tokens")) is int
+             and 1 <= reference["max_new_tokens"] <= 256,
+             "Invalid comparable decoding token budget")
+    _require(reference.get("decoding") ==
+             "greedy / instruct chat template / attention mask",
+             "Unknown/non-deterministic decoding policy")
     for label, report in (("Reference", reference), ("Candidate", candidate)):
         base_identity = report.get("base_identity")
         _require(isinstance(base_identity, dict)
                  and base_identity.get("adapter") is None
-                 and isinstance(base_identity.get("base"), dict)
-                 and base_identity["base"].get("kind") in {"hub", "local"},
+                 and isinstance(base_identity.get("base"), dict),
                  f"{label} baseline has no immutable model identity")
-        _require(base_identity["base"] ==
-                 report.get("adapter_identity", {}).get("base"),
+        base = base_identity["base"]
+        if base.get("kind") == "hub":
+            _require(base.get("repo_id") == report["base_model"]
+                     and isinstance(base.get("revision"), str)
+                     and re.fullmatch(r"[0-9a-f]{40}", base["revision"]),
+                     f"{label} base revision is not immutable")
+        elif base.get("kind") == "local":
+            _require(isinstance(base.get("sha256"), str)
+                     and SHA256_RE.fullmatch(base["sha256"]),
+                     f"{label} local base is not immutable")
+        else:
+            raise ValueError(f"{label} base has no pinned revision")
+        adapter_identity = report.get("adapter_identity")
+        _require(isinstance(adapter_identity, dict)
+                 and base == adapter_identity.get("base"),
                  f"{label} adapter uses a different base model")
     old_digest = _adapter_digest(reference)
     new_digest = _adapter_digest(candidate)
@@ -167,6 +187,8 @@ def evaluate_upgrade(reference: dict[str, Any], candidate: dict[str, Any],
         if capability == MATH:
             math_gain = after - before
             math_semantic_delta = after_sem - before_sem
+            if regressions or semantic_regressions:
+                violations.append("math: previously correct case regressed")
         elif regressions or semantic_regressions or after < before:
             violations.append(f"{capability}: JSON/tool regression")
 
