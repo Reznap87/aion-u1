@@ -1,9 +1,15 @@
 # SFT in Google Colab (kostenlos)
 
-Für den Fall, dass keine lokale NVIDIA-GPU zur Verfuegung steht: Colabs Free-Tier
-stellt eine **Tesla T4 mit 16 GB VRAM** bereit. Das genuegt fuer den Piloten
-(Qwen2.5-1.5B-Instruct, LoRA r=16, `max_seq_length 4096`, Batch 1,
-Gradient-Checkpointing).
+**Aktueller Capability-first-Einstieg:** [FREE_GPU.md](FREE_GPU.md) und das
+[GPU-Notebook](notebooks/free_gpu_qwen25.ipynb). Dort werden ausschließlich die
+300 ausdrücklich freigegebenen Offline-v1-Daten ohne externe Teacher-API
+verwendet. Die nachfolgenden Abschnitte dokumentieren den früheren
+Open-Weight-Teacher-Piloten.
+
+Wenn keine eigene NVIDIA-GPU verfügbar ist, kann Colab Free zeitweise eine GPU
+(z. B. Tesla T4 mit 16 GB) bereitstellen. **Kostenloser GPU-Zugang ist nicht
+garantiert**; GPU-Typ, Limits und Verfügbarkeit wechseln. Vor Ausführung immer
+kontrollieren, dass keine kostenpflichtige Laufzeit ausgewählt wurde.
 
 Voraussetzungen: ein Google-Konto. Die GPU-Auswahl faellt unter
 `Laufzeit > Laufzeittyp aendern > T4 GPU`.
