@@ -1,5 +1,10 @@
 # AION-U1 Capability-first: Iteration 2
 
+> **Update 29.11.2026:** Die 384 neuen Beispiele sind jetzt ausdrücklich vom
+> Projektinhaber freigegeben; die neue Dokumentation zu Freigabe und Training
+> steht in [CAPABILITY_V3.md](CAPABILITY_V3.md). Die folgende Anleitung
+> dokumentiert den damaligen Stand *vor* der Freigabe.
+
 Status: **Datenfabrik, Verifier und unabhängige Vergleichsmessung vorbereitet**.
 Das ist noch **kein** erfolgreiches weiteres GPU-Training.
 
