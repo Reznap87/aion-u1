@@ -91,7 +91,7 @@ def grade_dimensions(answer: str, case: dict[str, Any]) -> dict[str, bool]:
     stripped = answer.strip()
     expected = case["expected"]
     if case["kind"] == "exact":
-        number_pattern = r"[+-]?\\d+" if re.fullmatch(r"[+-]?\\d+", expected) else r"\\d{2}:\\d{2}"
+        number_pattern = r"[+-]?\d+" if re.fullmatch(r"[+-]?\d+", expected) else r"\d{2}:\d{2}"
         if re.fullmatch(number_pattern, expected):
             format_ok = re.fullmatch(number_pattern, stripped) is not None
         else:
@@ -101,9 +101,9 @@ def grade_dimensions(answer: str, case: dict[str, Any]) -> dict[str, bool]:
             # Require a clearly delimited final answer. Do not count an
             # expected value just because it occurs somewhere in the prompt.
             marker = re.search(
-                r"(?:\\b(?:ergebnis|antwort|result|answer|ergibt)\\b"
-                r"\\s*(?:ist|lautet|is|:|=)?|=)\\s*"
-                r"([+-]?\\d+|\\d{2}:\\d{2})\\s*[.!]?\\s*$",
+                r"(?:\b(?:ergebnis|antwort|result|answer|ergibt)\b"
+                r"\s*(?:ist|lautet|is|:|=)?|=)\s*"
+                r"([+-]?\d+|\d{2}:\d{2})\s*[.!]?\s*$",
                 stripped, flags=re.IGNORECASE,
             )
             content_ok = marker is not None and marker.group(1) == expected
@@ -129,7 +129,7 @@ def grade_dimensions(answer: str, case: dict[str, Any]) -> dict[str, bool]:
         # A single fenced JSON block or one embedded object/array may
         # expose the intended content. This never changes the strict score.
         fenced = re.fullmatch(
-            r"\\s*\\x60{3}(?:json)?\\s*([\\s\\S]*?)\\s*\\x60{3}\\s*",
+            r"\s*\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}\s*",
             stripped, flags=re.IGNORECASE,
         )
         if fenced:
