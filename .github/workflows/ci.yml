@@ -116,3 +116,98 @@ jobs:
           echo "Test image: $image"
       - name: Run real Docker tests (synthetic code, no teacher APIs)
         run: pytest -q tests/test_functional_docker_live.py
+
+
+  offline-pilot:
+    # Erzeugt den freigegebenen Capability-first Pilot vollstaendig online
+    # in GitHub Actions. Keine externen Teacher-APIs, keine kostenpflichtige
+    # Compute-Ressource und kein automatisches Modelltraining.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project
+        run: pip install -e ".[dev]"
+
+      - name: Generate 300 teacherless pilot examples
+        run: |
+          python -m aion_u1.training.offline             --output-dir build/offline_v1             --count-per-family 100             --seed 42
+
+      - name: Validate provenance, counts and privacy before approval
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from aion_u1.privacy import scan_row
+          from aion_u1.training.data import read_jsonl
+
+          root = Path("build/offline_v1")
+          report = json.loads((root / "report.json").read_text(encoding="utf-8"))
+          rows = read_jsonl(root / "best_pending_approval.jsonl")
+
+          assert report["external_api_calls"] == 0
+          assert report["training_approved"] == 0
+          assert report["verified_candidates"] == 300
+          assert len(rows) == 300
+          assert len({row["id"] for row in rows}) == 300
+          assert all(
+              row.get("provenance", {}).get("source") == "algorithmic_generated"
+              for row in rows
+          )
+          assert all(
+              row.get("provenance", {}).get("generator") == "offline-v1"
+              for row in rows
+          )
+          assert not [
+              (row["id"], finding.describe())
+              for row in rows
+              for finding in scan_row(row)
+          ]
+          counts = {}
+          for row in rows:
+              capability = row["capabilities"][0]
+              counts[capability] = counts.get(capability, 0) + 1
+          assert counts == {
+              "reasoning.logical": 100,
+              "instruction.structured_output": 100,
+              "agent.tool_use": 100,
+          }
+          print(json.dumps({"validated_rows": len(rows), "capabilities": counts}, indent=2))
+          PY
+
+      - name: Record project-owner approval
+        run: |
+          aion-u1-approve-sft             --input build/offline_v1/best_pending_approval.jsonl             --output build/offline_v1/approved.jsonl             --license "AION-U1-self-generated-owner-approved-v1"             --operator "Reznap87"             --confirm-all             --block-pii
+
+      - name: Build canonical training set
+        run: |
+          aion-u1-prepare-sft             --input build/offline_v1/approved.jsonl             --output build/offline_v1/sft_canonical.jsonl             --require-approved
+
+      - name: Validate approved training set
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from aion_u1.training.data import read_jsonl
+          rows = read_jsonl(Path("build/offline_v1/sft_canonical.jsonl"))
+          assert len(rows) == 300
+          assert all(row["provenance"]["training_approved"] is True for row in rows)
+          print("approved canonical rows:", len(rows))
+          PY
+
+      - name: Upload verified pilot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aion-u1-offline-v1-approved
+          path: build/offline_v1/
+          if-no-files-found: error
+          retention-days: 30
