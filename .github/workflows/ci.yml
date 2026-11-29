@@ -211,3 +211,29 @@ jobs:
           path: build/offline_v1/
           if-no-files-found: error
           retention-days: 30
+
+  free-gpu-data-preflight:
+    # This verifies the exact owner-approved 300 examples and pinned GPU config
+    # without allocating GPU or downloading model weights.
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install offline project
+        run: pip install -e ".[dev]"
+
+      - name: Compile GPU script
+        run: python -m py_compile training/run_free_gpu.py
+
+      - name: Verify approved data and SFT readiness without GPU
+        run: python training/run_free_gpu.py --prepare-only

@@ -174,6 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--adapter", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--max-new-tokens", type=int, default=48)
+    parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     args = parser.parse_args(argv)
     if not 1 <= args.max_new_tokens <= 256:
         parser.error("max-new-tokens must be between 1 and 256")
@@ -187,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
     from peft import PeftModel
 
     torch.set_num_threads(2)
+    if args.device == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA GPU unavailable; refusing CPU fallback for GPU pilot")
     tokenizer = AutoTokenizer.from_pretrained(
         args.base_model, revision=args.revision, trust_remote_code=False
     )
@@ -194,6 +197,7 @@ def main(argv: list[str] | None = None) -> int:
         args.base_model, revision=args.revision, trust_remote_code=False,
         use_safetensors=True, torch_dtype="auto", attn_implementation="eager",
     )
+    base = base.to(args.device)
     loaded_revision = getattr(base.config, "_commit_hash", None)
     if loaded_revision is not None and loaded_revision != args.revision:
         raise ValueError("Loaded base revision did not match pin")
@@ -218,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
         "base_identity": base_identity,
         "adapter_identity": adapter_identity,
         "max_new_tokens": args.max_new_tokens,
+        "device": args.device,
         "decoding": "greedy / instruct chat template / attention mask",
         "base": {"summary": base_scores, "results": base_results},
         "adapter": {"summary": adapter_scores, "results": adapter_results},

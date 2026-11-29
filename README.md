@@ -11,6 +11,17 @@ Infrastruktur für Capability-Audit, Teacher-Verifikation und verifizierten
 Multi-Teacher-Datenaustausch als Grundlage eines einzelnen trainierten
 Unified-Supermodells.
 
+
+## Capability-first: kostenlose GPU und offene Basis-Modelle
+
+Der reproducierbare nächste Trainingspilot verwendet
+[Qwen2.5-1.5B-Instruct auf kostenloser Colab/Kaggle-GPU](training/FREE_GPU.md),
+inklusive [ausführbarem Notebook](training/notebooks/free_gpu_qwen25.ipynb),
+verifizierten Trainingsdaten und unabhängiger Base-vs-Adapter-Messung.
+Die Einrichtung ist fertig, **ein tatsächlicher GPU-Lauf benötigt noch eine
+verfügbare kostenlose Notebook-GPU**. Keine kostenpflichtigen APIs oder
+GPU-Ressourcen ohne gesonderte Freigabe.
+
 ## Installation
 
 ```bash
