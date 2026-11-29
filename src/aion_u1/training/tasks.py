@@ -72,7 +72,7 @@ class TaskSpec(BaseModel):
     image_path: str | None = None
     image_mime_type: str = "image/png"
     verifier: TaskVerifier
-    teacher_aliases: list[str] = Field(min_length=1)
+    teacher_aliases: list[str] = Field(default_factory=list)  # Optional for offline sources.
     samples_per_teacher: int = Field(default=1, ge=1, le=8)
     temperature: float = Field(default=0.3, ge=0, le=2)
     max_tokens: int | None = Field(default=900, gt=0, le=32_768)
