@@ -12,6 +12,17 @@ Multi-Teacher-Datenaustausch als Grundlage eines einzelnen trainierten
 Unified-Supermodells.
 
 
+## Aktueller Trainingsstand: V3, freigegebene 384 Beispiele
+
+**Neu:** [V3-Trainingsanleitung](training/CAPABILITY_V3.md) und
+[Colab-Notebook V3](training/notebooks/free_gpu_qwen25_v3.ipynb).
+Der Projektinhaber hat die 384 Offline-v2-Beispiele am 29.11.2026 für
+das Training freigegeben. GitHub Actions prüft die Freigabe, 288
+Trainings-/96 Validierungsbeispiele mit disjunkten Aufgabenfamilien,
+Datenschutz und Reproduzierbarkeit. **Ein neuer V3-GPU-Trainingslauf ist
+erst nach dem Starten auf einer kostenlosen GPU nachgewiesen.**
+Der bisherige V2-Adapter bleibt unverändert.
+
 ## Capability-first: kostenlose GPU und offene Basis-Modelle
 
 Der reproducierbare nächste Trainingspilot verwendet
