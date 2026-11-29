@@ -1,5 +1,12 @@
 # AION-U1
 
+> **Strategische Neuausrichtung (Capability-first):** [GOAL.md](GOAL.md) definiert
+> die verbindliche Richtung. Die 13 Fähigkeiten sind das Ziel; konkrete
+> Teacher-Modelle sind austauschbare, optionale Datenquellen bzw. Referenzen.
+> Die nachfolgenden historischen Teacher-Audits, Modelllisten und 95%-Schwellen
+> dokumentieren den früheren Ansatz und sind keine neuen Freigabekriterien.
+> Die technische Entkopplung der Trainingspipeline steht noch aus.
+
 Infrastruktur für Capability-Audit, Teacher-Verifikation und verifizierten
 Multi-Teacher-Datenaustausch als Grundlage eines einzelnen trainierten
 Unified-Supermodells.
