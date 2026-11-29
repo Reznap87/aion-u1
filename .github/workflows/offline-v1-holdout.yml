@@ -48,9 +48,9 @@ jobs:
       - name: Locate exact LoRA artifact
         shell: bash
         run: |
-          mapfile -t adapters < <(find . -type f -name "adapter_model.safetensors" | sort)
+          mapfile -t adapters < <(find . -type f -path "*/final_model/adapter_model.safetensors" | sort)
           if [ "${#adapters[@]}" -ne 1 ]; then
-            echo "Expected exactly one safetensors adapter in source artifact" >&2
+            echo "Expected exactly one final_model safetensors adapter in source artifact" >&2
             exit 1
           fi
           adapter_dir="$(dirname "${adapters[0]}")"
