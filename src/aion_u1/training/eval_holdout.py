@@ -100,9 +100,13 @@ def grade_dimensions(answer: str, case: dict[str, Any]) -> dict[str, bool]:
         if not content_ok and re.fullmatch(number_pattern, expected):
             # Require a clearly delimited final answer. Do not count an
             # expected value just because it occurs somewhere in the prompt.
+            # Recognize explicit terminal answers such as
+            # 'Die ganze Zahl, die 936 geteilt durch 12 ergibt, ist 78.'
+            # Only anchored last answers count; embedded prompt numbers do not.
             marker = re.search(
-                r"(?:\b(?:ergebnis|antwort|result|answer|ergibt)\b"
-                r"\s*(?:ist|lautet|is|:|=)?|=)\s*"
+                r"(?:\b(?:ergebnis|antwort|result|answer|loesung|lösung)\b"
+                r"\s*(?:ist|lautet|beträgt|is|:|=)?|"
+                r"\b(?:ist|beträgt|lautet|equals|entspricht)\b|=)\s*"
                 r"([+-]?\d+|\d{2}:\d{2})\s*[.!]?\s*$",
                 stripped, flags=re.IGNORECASE,
             )
