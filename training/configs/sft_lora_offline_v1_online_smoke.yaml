@@ -1,0 +1,57 @@
+run:
+  name: aion-u1-offline-v1-online-smoke
+  output_dir: artifacts/sft/offline-v1-online-smoke
+  seed: 42
+  resume_from_checkpoint: null
+  overwrite_output_dir: false
+
+data:
+  train_path: build/offline_v1/sft_train.jsonl
+  eval_path: build/offline_v1/sft_eval.jsonl
+  max_seq_length: 256
+  require_training_approval: true
+
+# Mechanischer Online-Trainingsnachweis, nicht das Zielmodell.
+# Der Hub-Commit ist absichtlich unveraenderlich gepinnt.
+model:
+  base_model: HuggingFaceTB/SmolLM2-135M-Instruct
+  revision: 12fd25f77366fa6b3b4b768ec3050bf629380bac
+  trust_remote_code: false
+  dtype: auto
+  attn_implementation: eager
+  license_acknowledged: true
+
+peft:
+  enabled: true
+  r: 8
+  lora_alpha: 16
+  lora_dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+  merge_and_save: false
+
+training:
+  # Bewusst kurzer Lauf: beweist Daten->LoRA->Checkpoint online.
+  # Er ist kein Qualitaetsbenchmark fuer AION-U1.
+  num_train_epochs: 0.1
+  per_device_train_batch_size: 2
+  per_device_eval_batch_size: 2
+  gradient_accumulation_steps: 2
+  learning_rate: 0.0002
+  weight_decay: 0.0
+  warmup_ratio: 0.03
+  lr_scheduler_type: cosine
+  max_grad_norm: 1.0
+  optim: adamw_torch
+  logging_steps: 1
+  save_strategy: epoch
+  save_total_limit: 1
+  load_best_model_at_end: true
+  gradient_checkpointing: false
+  bf16: false
+  fp16: false
+  tf32: false
+  full_determinism: false
