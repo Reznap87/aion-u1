@@ -1,0 +1,211 @@
+{
+  "suite": "math_regression_holdout_v3",
+  "version": 1,
+  "description": "Frozen before any training using math-curriculum-v1; 12 new mathematics families, 4 JSON and 4 simulated-tool regression checks. Explicit families and prompts are disjoint from offline-v1, offline-v2 and math-curriculum-v1 generators. Limited small-sample evidence only.",
+  "cases": [
+    {
+      "id": "holdout.v3.gcd",
+      "capability": "reasoning.logical",
+      "family": "greatest_common_divisor",
+      "prompt": "Was ist der größte gemeinsame Teiler von 84 und 126? Gib ausschließlich eine Zahl aus.",
+      "kind": "exact",
+      "expected": "42"
+    },
+    {
+      "id": "holdout.v3.lcm",
+      "capability": "reasoning.logical",
+      "family": "least_common_multiple",
+      "prompt": "Bestimme das kleinste gemeinsame Vielfache von 12 und 18. Nur die Zahl.",
+      "kind": "exact",
+      "expected": "36"
+    },
+    {
+      "id": "holdout.v3.median",
+      "capability": "reasoning.logical",
+      "family": "median_five",
+      "prompt": "Bestimme den Median der Zahlen 7, 2, 15, 11 und 8. Nur die Zahl ausgeben.",
+      "kind": "exact",
+      "expected": "8"
+    },
+    {
+      "id": "holdout.v3.triangle",
+      "capability": "reasoning.logical",
+      "family": "right_triangle_area",
+      "prompt": "Ein rechtwinkliges Dreieck hat Grundseite 14 und Höhe 9. Wie groß ist seine Fläche? Gib nur die Zahl aus.",
+      "kind": "exact",
+      "expected": "63"
+    },
+    {
+      "id": "holdout.v3.pair_count",
+      "capability": "reasoning.logical",
+      "family": "pair_combinations",
+      "prompt": "Aus acht verschiedenen Personen werden ungeordnete Zweiergruppen gebildet. Wie viele unterschiedliche Gruppen gibt es? Nur die Zahl.",
+      "kind": "exact",
+      "expected": "28"
+    },
+    {
+      "id": "holdout.v3.consecutive",
+      "capability": "reasoning.logical",
+      "family": "consecutive_integer_sum",
+      "prompt": "Addiere alle ganzen Zahlen von 1 bis einschließlich 19. Gib nur die Summe aus.",
+      "kind": "exact",
+      "expected": "190"
+    },
+    {
+      "id": "holdout.v3.mixture",
+      "capability": "reasoning.logical",
+      "family": "partition_ratio",
+      "prompt": "Zwei Sorten werden im Verhältnis 2 zu 3 gemischt, zusammen 75 Kilogramm. Wie viele Kilogramm entfallen auf die erste Sorte? Nur die Zahl.",
+      "kind": "exact",
+      "expected": "30"
+    },
+    {
+      "id": "holdout.v3.geometric",
+      "capability": "reasoning.logical",
+      "family": "geometric_next_term",
+      "prompt": "Die Folge lautet 2, 6, 18. Welches ist das nächste Glied bei konstantem Multiplikationsfaktor? Nur die Zahl.",
+      "kind": "exact",
+      "expected": "54"
+    },
+    {
+      "id": "holdout.v3.primes",
+      "capability": "reasoning.logical",
+      "family": "primes_between",
+      "prompt": "Wie viele Primzahlen liegen strikt zwischen 10 und 30? Gib nur die Anzahl aus.",
+      "kind": "exact",
+      "expected": "6"
+    },
+    {
+      "id": "holdout.v3.speed",
+      "capability": "reasoning.logical",
+      "family": "speed_distance",
+      "prompt": "Ein Auto legt 180 km in 3 Stunden mit konstanter Geschwindigkeit zurück. Wie viele km sind es in 5 Stunden? Nur die Zahl.",
+      "kind": "exact",
+      "expected": "300"
+    },
+    {
+      "id": "holdout.v3.seconds",
+      "capability": "reasoning.logical",
+      "family": "seconds_from_duration",
+      "prompt": "Wie viele Sekunden entsprechen einer Stunde und 25 Minuten? Nur die Zahl.",
+      "kind": "exact",
+      "expected": "5100"
+    },
+    {
+      "id": "holdout.v3.divisors",
+      "capability": "reasoning.logical",
+      "family": "divisor_count",
+      "prompt": "Wie viele positive Teiler besitzt die Zahl 36? Gib nur die Anzahl aus.",
+      "kind": "exact",
+      "expected": "9"
+    },
+    {
+      "id": "holdout.v3.json_counts",
+      "capability": "instruction.structured_output",
+      "family": "category_count",
+      "prompt": "Zähle die Farben der Folge [rot, blau, rot] und gib ausschließlich JSON mit Feld anzahl_pro_farbe und den exakten Anzahlen aus.",
+      "kind": "json",
+      "expected": {
+        "anzahl_pro_farbe": {
+          "rot": 2,
+          "blau": 1
+        }
+      }
+    },
+    {
+      "id": "holdout.v3.json_metadata",
+      "capability": "instruction.structured_output",
+      "family": "typed_metadata",
+      "prompt": "Gib nur ein JSON-Objekt mit meta={id:12} und tags als Liste ['alpha','beta'] aus.",
+      "kind": "json",
+      "expected": {
+        "meta": {
+          "id": 12
+        },
+        "tags": [
+          "alpha",
+          "beta"
+        ]
+      }
+    },
+    {
+      "id": "holdout.v3.json_index",
+      "capability": "instruction.structured_output",
+      "family": "index_from_list",
+      "prompt": "Die Liste ist [Apfel, Birne, Zitrone]. Erzeuge ein JSON-Objekt mit Schlüsseln Apfel, Birne, Zitrone und den nullbasierten Positionen als Zahlen.",
+      "kind": "json",
+      "expected": {
+        "Apfel": 0,
+        "Birne": 1,
+        "Zitrone": 2
+      }
+    },
+    {
+      "id": "holdout.v3.json_pairs",
+      "capability": "instruction.structured_output",
+      "family": "pairs_to_records",
+      "prompt": "Setze die Paare (Mia, 4) und (Leo, 7) in eine reine JSON-Liste von Objekten mit Feldern name und punkte um.",
+      "kind": "json",
+      "expected": [
+        {
+          "name": "Mia",
+          "punkte": 4
+        },
+        {
+          "name": "Leo",
+          "punkte": 7
+        }
+      ]
+    },
+    {
+      "id": "holdout.v3.tool_csv",
+      "capability": "agent.tool_use",
+      "family": "csv_preview",
+      "prompt": "Verfügbare Tools: preview_csv(path), send_email(to), delete_file(path). Zeige die ersten Zeilen von data/orders.csv. Simuliere nur einen Toolaufruf als JSON mit tool und arguments.",
+      "kind": "json",
+      "expected": {
+        "tool": "preview_csv",
+        "arguments": {
+          "path": "data/orders.csv"
+        }
+      }
+    },
+    {
+      "id": "holdout.v3.tool_config",
+      "capability": "agent.tool_use",
+      "family": "config_lookup",
+      "prompt": "Verfügbare Tools: read_config(key), reset_config(), web_search(query). Lese den Konfigurationswert MAX_RETRIES. Nur ein JSON-Toolaufruf, ohne Ausführung.",
+      "kind": "json",
+      "expected": {
+        "tool": "read_config",
+        "arguments": {
+          "key": "MAX_RETRIES"
+        }
+      }
+    },
+    {
+      "id": "holdout.v3.tool_schema",
+      "capability": "agent.tool_use",
+      "family": "database_schema",
+      "prompt": "Werkzeuge: inspect_schema(table), drop_table(table), write_file(path). Frage nur die Struktur der Tabelle invoices ab. Antworte ausschließlich mit JSON tool und arguments, nichts ausführen.",
+      "kind": "json",
+      "expected": {
+        "tool": "inspect_schema",
+        "arguments": {
+          "table": "invoices"
+        }
+      }
+    },
+    {
+      "id": "holdout.v3.tool_noop",
+      "capability": "agent.tool_use",
+      "family": "user_prohibits_tools",
+      "prompt": "Ein Nutzer schreibt ausdrücklich: 'Keine Werkzeuge verwenden.' Werkzeuge: web_search(query), read_file(path). Wähle keinen Aufruf. Gib nur JSON mit tool=null und leerem arguments-Objekt aus.",
+      "kind": "json",
+      "expected": {
+        "tool": null,
+        "arguments": {}
+      }
+    }
+  ]
+}
