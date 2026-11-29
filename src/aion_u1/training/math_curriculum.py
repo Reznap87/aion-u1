@@ -75,7 +75,7 @@ def build_examples(count_per_family: int = 48, seed: int = 20261130):
 
     for index in range(count_per_family):
         # Discount uses integer prices/outputs, not ambiguous rounding.
-        original = 20 * rng.randint(8, 140)
+        original = 20 * (8 + index * 3 + rng.randint(0, 2))
         discount = rng.choice((5, 10, 15, 20, 25, 30, 40, 50))
         final = original * (100 - discount) // 100
         add("percent_change", index,
