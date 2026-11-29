@@ -17,6 +17,7 @@ from pathlib import Path
 from aion_u1.privacy import scan_row
 from aion_u1.training.config import load_sft_config
 from aion_u1.training.data import read_jsonl
+from aion_u1.training.health import validate_adapter_statistics, check_training_metrics
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "training/configs/sft_lora_offline_v1_qwen25_free_gpu.yaml"
@@ -92,6 +93,8 @@ def prepare() -> None:
         raise RuntimeError("Model pin changed; review required")
     if not cfg.data.require_training_approval or not cfg.model.license_acknowledged:
         raise RuntimeError("Approval and model license gates must remain enabled")
+    if cfg.model.dtype != "float32" or cfg.training.fp16 or cfg.training.bf16:
+        raise RuntimeError("Unsafe training precision: use float32/no mixed precision")
     command(
         sys.executable, "-m", "aion_u1.training.offline",
         "--output-dir", str(BUILD), "--count-per-family", "100", "--seed", "42",
@@ -160,6 +163,13 @@ def main(argv: list[str] | None = None) -> int:
     manifest = json.loads((path / "run_manifest.json").read_text(encoding="utf-8"))
     if manifest.get("status") != "completed":
         raise RuntimeError("LoRA training did not complete")
+    if not isinstance(manifest.get("metrics"), dict):
+        raise RuntimeError("Completed manifest lacks valid training metrics")
+    check_training_metrics(manifest["metrics"])
+    health = manifest.get("adapter_health")
+    if not isinstance(health, dict):
+        raise RuntimeError("Adapter weight health evidence is missing")
+    validate_adapter_statistics(health)
     adapter = path / "final_model"
     if not list(adapter.glob("adapter_model*.safetensors")):
         raise RuntimeError("LoRA safetensors adapter not found")
@@ -178,6 +188,7 @@ def main(argv: list[str] | None = None) -> int:
         "status": "training_and_holdout_completed",
         "model": cfg.model.base_model,
         "gpu": gpu_info,
+        "adapter_health": health,
         "baseline": scores["base"]["summary"],
         "adapter": scores["adapter"]["summary"],
         "differences": scores["comparison"],
