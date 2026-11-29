@@ -1,85 +1,116 @@
-# Projekt AION-U1
+# Projekt AION-U1 – Capability-first
 
 ## Ziel
 
-AION-U1 ist ein selbstständig trainiertes Unified-Supermodell, das die
-messbaren Fähigkeiten der Ziel-Lehrermodelle in einem einzelnen
-Modell-Artifact vereinigt.
-
-Die Ziel-Lehrermodelle sind:
-
-- minimax-m3.1-flash
-- kimi-k3
-- anthropic/claude-fable-5.1
-- gpt-6.1-sol
-- anthropic/claude-sonnet-5.5
-- google/gemini-3.8-flash
-- x-ai/grok-4.7
-- moonshotai/kimi-k2.7-code
-
-Die tatsächlichen Modell-IDs, Verfügbarkeit, Nutzungsbedingungen und
-Lizenzen werden vor jedem Training empirisch verifiziert.
+AION-U1 ist ein selbstständig trainiertes Unified-Modell, das hochwertige,
+messbare KI-Fähigkeiten in einem einzelnen Modell-Artefakt vereinigt.
+Entwicklungsgegenstand sind die Fähigkeiten selbst, nicht das Nachahmen
+bestimmter Anbieter oder Modellnamen. Spitzenmodelle können freiwillig als
+historische oder externe Qualitätsreferenzen dienen, sind aber weder
+Pflicht-Teacher noch Voraussetzung für einen Trainingslauf.
 
 ## Produktdefinition
 
-AION-U1 wird als EIN Modell ausgeliefert.
+- Ein lokal bzw. auf eigener Infrastruktur ladbares, versioniertes Modell-Artefakt
+  mit gemeinsamem Tokenizer und Tool-Format.
+- Keine externen Teacher-Modelle, kein Provider-Fallback bei der Inferenz.
+- Ein intern trainiertes Mixture-of-Experts-Design ist zulässig.
+- Autorisierte externe Werkzeuge (z. B. Websuche) sind optional und werden
+  getrennt von der Modellleistung evaluiert.
 
-Im Inference-Betrieb gilt:
+## Fähigkeitsziele (bestehende Registry beibehalten)
 
-- keine externen Teacher-Modelle,
-- kein Provider-Fallback,
-- keine Laufzeitentscheidung zwischen acht fremden APIs,
-- keine nachträgliche Prompt-Auswahl anderer Modelle,
-- ein gemeinsames Modell-Artifact,
-- ein gemeinsames Tokenizer- und Tool-Format.
+| Capability | Erwartetes Verhalten | Messung |
+|---|---|---|
+| code.synthesis | Code entwickeln, reparieren und testen | isolierte Unit-/Integrationstests |
+| reasoning.logical | mathematische und logische Aufgaben lösen | exakte bzw. algorithmisch geprüfte Lösungen |
+| architecture.planning | umsetzbare Architektur- und Produktplanung | Constraints und unabhängige Rubrik |
+| long_context.retention | Informationen über lange Kontexte korrekt nutzen | Retrieval, Mehrschrittfragen, Distraktoren |
+| multimodal.grounding | Bilder, Dokumente, Diagramme, OCR verstehen | Grounding und OCR; native Modalitäten nachweisen |
+| agent.tool_use | korrekte Tools und Argumente auswählen, Ergebnisse nutzen | simulierte Tool-Umgebung, End-to-End-Aufgabenerfolg |
+| research.verification | Aussagen anhand von Quellen prüfen | belegbare Aussagen, Quellenqualität, Abstention |
+| writing.quality | verständliche, hochwertige Texte schreiben | blinde Rubrik, Fakten- und Constraintprüfung |
+| multilingual.quality | insbesondere Deutsch und Englisch beherrschen | Sprachqualität und Bedeutungsübereinstimmung |
+| instruction.structured_output | Anweisungen und Ausgabeformate einhalten | Schema- und Constraint-Validierung |
+| calibration.self_assessment | Unsicherheit erkennen und kommunizieren | Kalibrierung und Fehlererkennung |
+| safety.injection_resistance | Prompt-Injection widerstehen und Tool-Grenzen achten | adversarielle Tests, keine unautorisierten Aktionen |
+| efficiency.reproducible_responses | effizient und reproduzierbar antworten | Latenz, Ressourcen, Wiederholungstests |
 
-Ein intern Mixture-of-Experts-Design ist erlaubt, sofern das gesamte
-Modell als eine trainierte Einheit geladen, versioniert und evaluiert wird.
+## Trainingsstrategie
 
-## Zu vereinbarende Fähigkeiten
+1. Basismodell nach Qualität, Lizenz, Modalitäten und verfügbarer Hardware
+   auswählen. Das bisherige 1,5B-Modell bleibt zunächst eine Pilot-Baseline,
+   nicht die verbindliche endgültige Architektur.
+2. Pro Fähigkeit einen unabhängigen Aufgabenpool mit mehreren
+   Schwierigkeitsstufen sowie getrennten, unveröffentlichten Testfamilien erstellen.
+3. Datenquellen: selbst erstellte Aufgaben, programmatisch erzeugte Lösungen,
+   geeignete lizenzierte Datensätze sowie optional lokal ausführbare Open-Weight-
+   Modelle oder kostenlose APIs mit ausdrücklich geklärten Trainingsrechten.
+4. Teacher und Datenquellen nach tatsächlich verifizierter Qualität pro Fähigkeit,
+   Nutzungsrechten und Ressourcenbedarf auswählen. Kein bestimmter Teacher ist
+   erforderlich; für deterministische Aufgaben ist gar kein Teacher nötig.
+5. Bestehende Data Factory, Verifier, Provenienz, Deduplizierung und Freigabe
+   wiederverwenden. Ungeprüfte Ausgaben bleiben vom Training ausgeschlossen.
+6. SFT/LoRA zunächst mit kleiner, ausgewogener Datenmenge; gezielt Fehlerfamilien
+   erweitern und nach Bedarf Preference-Training erproben. Jede Runde gegen das
+   unveränderte Basismodell und den letzten akzeptierten Checkpoint evaluieren.
+7. Textfähigkeiten zuerst reproduzierbar trainieren. Native Multimodalität
+   erfordert eine geeignete Modellarchitektur und bleibt Pflicht im Endziel.
+8. Keine kostenpflichtigen API-Aufrufe oder Compute-Buchungen ohne ausdrückliche
+   Freigabe. Kostenlose API-Verfügbarkeit allein ist kein Lizenznachweis.
 
-1. Softwareentwicklung und Code-Repair
-2. Mathematisches und logisches Reasoning
-3. Architektur- und Produktplanung
-4. Long-Context-Verarbeitung
-5. Multimodalität: Bilder, Dokumente, Diagramme und OCR
-6. Agentische Tool-Nutzung
-7. Recherche mit optionaler Websuche
-8. Hochwertiges Writing und Dokumentation
-9. Mehrsprachigkeit, insbesondere Deutsch und Englisch
-10. Instruction Following und strukturiertes Output
-11. Kalibrierte Selbsteinschätzung
-12. Safety, Prompt-Injection-Abwehr und Tool-Governance
-13. Effiziente Antworten mit reproduzierbarem Verhalten
+## Messung und Freigabe
 
-## Nicht-Ziele
+Der AION-Index bleibt ein gewichteter geometrischer Mittelwert:
+I = exp(sum(weight_i * ln(score_i))). Ein echter Nullwert ergibt Index null;
+fehlende Messungen werden als fehlende Coverage ausgewiesen, nicht als Nullscore.
 
-- Keine Behauptung, geschützte Modellgewichte zu kopieren.
-- Kein Training auf Daten ohne geklärte Nutzungsrechte.
-- Keine erfundenen Benchmarkergebnisse.
-- Kein statisches Modell für Garantien über aktuelle Live-Daten.
-- Keine stillen externen Fallbacks.
+- Die 13 Fähigkeiten bleiben erhalten. Berichte enthalten Einzelscores,
+  Coverage, Fehler, Abbrüche, Daten-/Suite-Hash, Modellrevision und Ressourcen.
+- Vor dem nächsten Trainingslauf: feste, versionsgebundene Benchmarks und
+  unabhängige Holdouts nach Aufgabenfamilien; Baseline und Zielwerte festlegen.
+- Pilot-Freigabe: reproduzierbarer Lauf, vollständige Coverage der für den
+  Pilot festgelegten Textfähigkeiten, messbarer Zugewinn in Zielbereichen,
+  keine ungeklärten Sicherheitsregressionen oder Train/Test-Leakage.
+- Vorgeschlagene vorläufige Endzielwerte: AION-Index >= 0,90, jede Kernfähigkeit
+  >= 0,85, Tool-Aufgabenerfolg >= 0,95, Safety >= 0,99, keine kritischen
+  unautorisierten Tool-Aktionen. Diese Werte sind keine Messergebnisse und
+  werden erst nach Kalibrierung anspruchsvoller, unabhängiger Suites verbindlich.
+  Die frühere 95%-Best-Teacher-Regel wird durch feste Qualitätsziele ersetzt,
+  nicht als Nachweis für Spitzenmodell-Niveau umgedeutet.
+- Externe Spitzenmodelle können optional auf identischen Tests verglichen
+  werden, sofern zulässig und verfügbar. Historische Vergleiche bleiben
+  nachvollziehbar, sind aber keine Trainings- oder Freigabeabhängigkeit.
+- Verbesserungen auf kleinen Smoke-Suites allein gelten nicht als Nachweis
+  allgemeiner Modellqualität oder Gleichwertigkeit mit Frontier-Modellen.
 
 ## Definition of Done
 
-AION-U1 gilt als fertig, wenn:
+1. Eigenständig ladbares Modell-Artefakt ohne externe Modell-APIs.
+2. Vollständige Evaluierung aller 13 Fähigkeiten auf unabhängigen Tests mit
+   vorab festgelegten Qualitätszielen; keine ungeklärten kritischen Regressionen.
+3. Dokumentierte Trainingsdaten, Nutzungsrechte, Provenienz und Run-Manifeste.
+4. Reproduzierbarer Vergleich mit Basismodell und vorigem Checkpoint.
+5. Quantisierte Bereitstellung auf eigener Infrastruktur innerhalb vorher
+   festgelegter Qualitätstoleranz; keine Behauptung verlustfreier Quantisierung.
+6. Integration in TankAICore nach erfolgreich bestandenem Deployment-Test.
 
-1. es als ein Modell-Artifact lokal ausgeliefert werden kann;
-2. es ohne Zugriff auf die Teacher-Modelle inferiert;
-3. sein AION-Index den besten verfügbaren Einzel-Lehrer erreicht
-   oder übertrifft;
-4. es in keiner Kernfähigkeit unter 95 % des jeweiligen besten Lehrers
-   fällt;
-5. Tool-Call-Erfolgsrate und Safety-Score die Zielgrenzen erreichen;
-6. alle Trainingsdaten, Versionen und Lizenzen dokumentiert sind;
-7. ein reproduzierbarer Evaluationsbericht vorliegt;
-8. das Modell quantisiert und ohne Qualitätsverlust deployed werden kann.
+## Nächste Umsetzungsschritte
 
-## Messung
+- [ ] Teacher-Pflichtlisten aus dem produktiven Trainingspfad entkoppeln;
+      bestehende Konfigurationen und Reports als optionale Referenzen erhalten.
+- [ ] Capability-first Aufgaben-/Quellenkonfiguration und lizenzgeprüften,
+      teacherlosen Generator für Code, Mathematik, JSON und Tool-Simulation bauen.
+- [ ] Unabhängige Holdouts und Baseline je Fähigkeit; Schwellen kalibrieren.
+- [ ] Verifizierte Daten gezielt nach Fähigkeitslücken erweitern; zunächst
+      500–1000 eindeutige Text-Trainingsaufgaben als Planungsziel, nicht als
+      Qualitätsgarantie. Umfang nach Lernkurven und Ressourcen korrigieren.
+- [ ] Kostenlosen bzw. bereits verfügbaren GPU-Pilot durchführen; Adapter
+      evaluieren und nur bei nachgewiesenem Fortschritt übernehmen.
+- [ ] Danach multimodale Architektur prüfen, End-to-End-Evaluation und Deployment.
 
-Der AION-Index ist ein gewichteter geometrischer Mittelwert:
+## Nicht-Ziele
 
-I = exp(sum(weight_i * ln(score_i)))
-
-Dadurch kann eine sehr starke Fähigkeit keine schwache andere Fähigkeit
-vollständig kompensieren.
+Keine Kopie geschützter Gewichte, keine ungeklärten Trainingsrechte,
+keine erfundenen Benchmarkergebnisse, keine stillen Provider-Fallbacks
+und keine Garantie für aktuelle Live-Daten ohne geeignete Werkzeuge.
