@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import time
 from collections import Counter
 from datetime import datetime, timezone
@@ -78,6 +79,81 @@ def grade(answer: str, case: dict[str, Any]) -> bool:
     return canonical(parsed) == canonical(case["expected"])
 
 
+def grade_dimensions(answer: str, case: dict[str, Any]) -> dict[str, bool]:
+    """Diagnostics only: strict scoring remains unchanged.
+
+    Semantic correctness of a numeric answer may be recoverable from a
+    clearly marked final answer, even when the required *format* is wrong.
+    Unanchored digits inside prompt echoes never receive semantic credit.
+    JSON may be embedded in prose or a Markdown fence, but strict format
+    requires the whole answer to be JSON.
+    """
+    stripped = answer.strip()
+    expected = case["expected"]
+    if case["kind"] == "exact":
+        number_pattern = r"[+-]?\d+" if re.fullmatch(r"[+-]?\d+", expected) else r"\d{2}:\d{2}"
+        if re.fullmatch(number_pattern, expected):
+            format_ok = re.fullmatch(number_pattern, stripped) is not None
+        else:
+            format_ok = bool(stripped) and len(stripped.split()) == 1
+        content_ok = stripped == expected
+        if not content_ok and re.fullmatch(number_pattern, expected):
+            # Require a clearly delimited final answer. Do not count an
+            # expected value just because it occurs somewhere in the prompt.
+            marker = re.search(
+                r"(?:\b(?:ergebnis|antwort|result|answer|ergibt)\b"
+                r"\s*(?:ist|lautet|is|:|=)?|=)\s*"
+                r"([+-]?\d+|\d{2}:\d{2})\s*[.!]?\s*$",
+                stripped, flags=re.IGNORECASE,
+            )
+            content_ok = marker is not None and marker.group(1) == expected
+        return {"semantic_correct": content_ok, "format_compliant": format_ok}
+
+    def matches_json(candidate: str) -> bool:
+        try:
+            parsed = json.loads(candidate)
+        except (TypeError, ValueError):
+            return False
+        return json.dumps(parsed, sort_keys=True, ensure_ascii=False) == json.dumps(
+            expected, sort_keys=True, ensure_ascii=False
+        )
+
+    full_json = False
+    try:
+        json.loads(stripped)
+        full_json = True
+    except (TypeError, ValueError):
+        pass
+    content_ok = matches_json(stripped)
+    if not content_ok:
+        # A single fenced JSON block or one embedded object/array may
+        # expose the intended content. This never changes the strict score.
+        fenced = re.fullmatch(
+            r"\s*\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}\s*",
+            stripped, flags=re.IGNORECASE,
+        )
+        if fenced:
+            content_ok = matches_json(fenced.group(1))
+        else:
+            decoder = json.JSONDecoder()
+            valid = []
+            for i, ch in enumerate(stripped):
+                if ch not in "{[":
+                    continue
+                try:
+                    obj, _ = decoder.raw_decode(stripped[i:])
+                except (ValueError, TypeError):
+                    continue
+                valid.append(obj)
+            # Exactly one matching JSON payload; ambiguous multiple payloads
+            # are not considered a semantic success.
+            if len(valid) == 1:
+                content_ok = json.dumps(valid[0], sort_keys=True, ensure_ascii=False) == json.dumps(
+                    expected, sort_keys=True, ensure_ascii=False
+                )
+    return {"semantic_correct": content_ok, "format_compliant": full_json}
+
+
 def generate(model: Any, tokenizer: Any, prompt: str, tokens: int) -> dict[str, Any]:
     import torch
 
@@ -118,11 +194,14 @@ def evaluate(model: Any, tokenizer: Any, cases: list[dict[str, Any]], tokens: in
     results = []
     for case in cases:
         output = generate(model, tokenizer, case["prompt"], tokens)
+        dimensions = grade_dimensions(output["response"], case)
         results.append({
             "case_id": case["id"],
             "capability": case["capability"],
             "family": case["family"],
             "passed": not output["truncated"] and grade(output["response"], case),
+            "semantic_correct": not output["truncated"] and dimensions["semantic_correct"],
+            "format_compliant": not output["truncated"] and dimensions["format_compliant"],
             **output,
         })
     return results
@@ -131,10 +210,18 @@ def evaluate(model: Any, tokenizer: Any, cases: list[dict[str, Any]], tokens: in
 def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     counts: Counter[str] = Counter()
     passed: Counter[str] = Counter()
+    semantic: Counter[str] = Counter()
+    formatted: Counter[str] = Counter()
+    has_dimensions = all(
+        "semantic_correct" in row and "format_compliant" in row for row in results
+    )
     for row in results:
         counts[row["capability"]] += 1
         passed[row["capability"]] += int(row["passed"])
-    return {
+        if has_dimensions:
+            semantic[row["capability"]] += int(row["semantic_correct"])
+            formatted[row["capability"]] += int(row["format_compliant"])
+    result = {
         "passed": sum(passed.values()),
         "total": len(results),
         "accuracy": sum(passed.values()) / len(results),
@@ -143,17 +230,25 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
             capability: {
                 "passed": passed[capability],
                 "total": counts[capability],
-                "accuracy": passed[capability] / counts[capability]
+                "accuracy": passed[capability] / counts[capability],
+                **({
+                    "semantic_correct": semantic[capability],
+                    "format_compliant": formatted[capability],
+                } if has_dimensions else {})
             }
             for capability in sorted(counts)
         },
     }
+    if has_dimensions:
+        result["semantic_correct"] = sum(semantic.values())
+        result["format_compliant"] = sum(formatted.values())
+    return result
 
 
 def compare(base: list[dict[str, Any]], adapter: list[dict[str, Any]]) -> dict[str, Any]:
     if [r["case_id"] for r in base] != [r["case_id"] for r in adapter]:
         raise ValueError("Different evaluation case sets")
-    return {
+    comparison = {
         "wins": [a["case_id"] for b, a in zip(base, adapter)
                  if a["passed"] and not b["passed"]],
         "regressions": [a["case_id"] for b, a in zip(base, adapter)
@@ -163,6 +258,16 @@ def compare(base: list[dict[str, Any]], adapter: list[dict[str, Any]]) -> dict[s
         "both_wrong": [a["case_id"] for b, a in zip(base, adapter)
                        if not b["passed"] and not a["passed"]],
     }
+    if all("semantic_correct" in r for r in base + adapter):
+        comparison["semantic_wins"] = [
+            a["case_id"] for b, a in zip(base, adapter)
+            if a["semantic_correct"] and not b["semantic_correct"]
+        ]
+        comparison["semantic_regressions"] = [
+            a["case_id"] for b, a in zip(base, adapter)
+            if b["semantic_correct"] and not a["semantic_correct"]
+        ]
+    return comparison
 
 
 def main(argv: list[str] | None = None) -> int:
