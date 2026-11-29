@@ -1,5 +1,30 @@
 # Capability-first: kostenlose Modelle, APIs und GPU-Training (29.11.2026)
 
+## Korrektur nach dem ersten echten GPU-Lauf (29.11.2026)
+
+Der erste Qwen2.5-1.5B-Run mit FP16 war ein **technischer Scheinerfolg**:
+das Run-Manifest meldete `completed`, aber der Trainer loggte
+`grad_norm: NaN` und `eval_loss: NaN`, alle 196 LoRA-B-Matrizen blieben
+Null und die 18 Holdout-Antworten waren unverändert (0/18 gegen 0/18).
+Der Adapter aus diesem Lauf darf **nicht** in Produktion eingesetzt werden.
+
+Der korrigierte `v2`-Lauf lädt Qwen in `float32` und trainiert ohne
+FP16/BF16-Autocast. Das ist langsamer und benötigt mehr VRAM, soll aber
+numerische Über-/Unterläufe auf T4/P100 vermeiden. Zusätzlich prüft die
+Trainingspipeline nun Loss, Eval-Loss, Gradientennorm und **tatsächliche
+nicht-null, endliche LoRA-B-Gewichte**. Jeder Fehler bricht den Run ab und
+hinterlässt `status: failed` statt `completed`.
+
+**Wichtig:** Die Korrektur ist eine zu testende technische Maßnahme,
+**kein** Nachweis einer stabilen neuen GPU-Schulung oder höherer
+Modellqualität. Kostenfreie GPU-Laufzeiten sind nicht garantiert.
+Ein fehlerfreier Trainingslauf mit unveränderten Fähigkeiten wäre zwar
+ein technischer Erfolg, aber noch kein Capability-Gewinn.
+
+Der neue Output-Pfad ist
+`artifacts/sft/offline_v1_qwen25_free_gpu_v2` (nicht den alten FP16-Adapter
+überschreiben). Der ZIP-Export verwendet denselben neuen Pfad.
+
 ## Sofortiger Trainingspfad
 
 **Die erste GPU-Runde benutzt Qwen/Qwen2.5-1.5B-Instruct, nicht SmolLM2-135M.**
@@ -17,7 +42,7 @@ Das Open-Weight-Modell steht unter Apache-2.0. Der Basismodell-Commit
   ersetzt **keinen** unabhängigen Benchmark. Daher wird zusätzlich die
   separate 18-Fall-Suite `evaluations/offline_v1/independent_holdout_v1.json`
   gegen Basismodell und LoRA verglichen.
-- LoRA, ein Epochendurchlauf, niedrige Lernrate 5e-5, fp16, CUDA und
+- LoRA, ein Epochendurchlauf, niedrige Lernrate 5e-5, float32 (kein FP16), CUDA und
   Gradient-Checkpointing. Auf einer 16-GB-GPU als Pilot ausgelegt;
   tatsächlicher Speicherbedarf und Laufzeit sind erst bei Ausführung bekannt.
 - Kein Pretraining von Grund auf und kein Trainieren eines Frontier-Modells.
