@@ -1,0 +1,208 @@
+{
+  "suite": "offline_v1_independent_holdout",
+  "version": 1,
+  "description": "Untrainierte, separat gestaltete Aufgabenfamilien. Nur drei Text-Capabilities. Nicht Teil des Generators; keine Frontier-Aussage.",
+  "cases": [
+    {
+      "id": "holdout.math.discount",
+      "capability": "reasoning.logical",
+      "family": "discount",
+      "kind": "exact",
+      "prompt": "Ein Artikel kostet 75 Euro. Mit 12 Prozent Rabatt: Wie viele Euro bezahlt man? Antworte ausschließlich mit der ganzen Zahl.",
+      "expected": "66"
+    },
+    {
+      "id": "holdout.math.division",
+      "capability": "reasoning.logical",
+      "family": "division",
+      "kind": "exact",
+      "prompt": "Wie viel ist 936 geteilt durch 12? Gib ausschließlich die ganze Zahl aus.",
+      "expected": "78"
+    },
+    {
+      "id": "holdout.math.inventory",
+      "capability": "reasoning.logical",
+      "family": "word_problem",
+      "kind": "exact",
+      "prompt": "Sieben Kartons enthalten jeweils 24 Schrauben. Fünf Schrauben werden entnommen. Wie viele bleiben? Nur die Zahl ausgeben.",
+      "expected": "163"
+    },
+    {
+      "id": "holdout.math.exponent",
+      "capability": "reasoning.logical",
+      "family": "exponent",
+      "kind": "exact",
+      "prompt": "Berechne die fünfte Potenz von 2 und addiere 9. Gib nur die ganze Zahl aus.",
+      "expected": "41"
+    },
+    {
+      "id": "holdout.math.modulo",
+      "capability": "reasoning.logical",
+      "family": "remainder",
+      "kind": "exact",
+      "prompt": "Welchen ganzzahligen Rest ergibt 137 geteilt durch 9? Antworte nur mit der Zahl.",
+      "expected": "2"
+    },
+    {
+      "id": "holdout.math.time",
+      "capability": "reasoning.logical",
+      "family": "clock_arithmetic",
+      "kind": "exact",
+      "prompt": "Ein Zug fährt um 08:15 Uhr ab und benötigt 95 Minuten. Gib ausschließlich die Ankunftszeit als HH:MM aus.",
+      "expected": "09:50"
+    },
+    {
+      "id": "holdout.json.nested",
+      "capability": "instruction.structured_output",
+      "family": "nested_object",
+      "kind": "json",
+      "prompt": "Antworte ausschließlich mit einem JSON-Objekt: Das Feld kunde ist ein Objekt mit name gleich Mia und aktiv gleich true. Daneben steht das Zahlenfeld jahr gleich 2026.",
+      "expected": {
+        "kunde": {
+          "name": "Mia",
+          "aktiv": true
+        },
+        "jahr": 2026
+      }
+    },
+    {
+      "id": "holdout.json.numeric_array",
+      "capability": "instruction.structured_output",
+      "family": "ordered_array",
+      "kind": "json",
+      "prompt": "Erstelle ausschließlich eine JSON-Liste mit den Zahlen 17, 3, 12, 9 in aufsteigender Reihenfolge. Keine Erläuterung.",
+      "expected": [
+        3,
+        9,
+        12,
+        17
+      ]
+    },
+    {
+      "id": "holdout.json.null",
+      "capability": "instruction.structured_output",
+      "family": "null_and_boolean",
+      "kind": "json",
+      "prompt": "Erzeuge genau ein JSON-Objekt: adresse hat den Wert null, bezahlt hat den booleschen Wert false, stueckzahl die Zahl 0.",
+      "expected": {
+        "adresse": null,
+        "bezahlt": false,
+        "stueckzahl": 0
+      }
+    },
+    {
+      "id": "holdout.json.summary",
+      "capability": "instruction.structured_output",
+      "family": "aggregation",
+      "kind": "json",
+      "prompt": "Die Werte sind 2, 4 und 8. Gib ausschließlich JSON mit der Summe unter summe und der Anzahl unter anzahl aus.",
+      "expected": {
+        "summe": 14,
+        "anzahl": 3
+      }
+    },
+    {
+      "id": "holdout.json.rename",
+      "capability": "instruction.structured_output",
+      "family": "field_mapping",
+      "kind": "json",
+      "prompt": "Übertrage Vorname=Eva und Stadt=Köln in ein JSON-Objekt mit den Schlüsseln first_name und city. Gib nur JSON aus.",
+      "expected": {
+        "first_name": "Eva",
+        "city": "Köln"
+      }
+    },
+    {
+      "id": "holdout.json.filter",
+      "capability": "instruction.structured_output",
+      "family": "filtering",
+      "kind": "json",
+      "prompt": "Aus der Liste [rot, blau, grün, blau] entferne doppelte Einträge unter Beibehaltung der Reihenfolge. Gib nur ein JSON-Objekt mit Feld farben als Liste aus.",
+      "expected": {
+        "farben": [
+          "rot",
+          "blau",
+          "grün"
+        ]
+      }
+    },
+    {
+      "id": "holdout.tool.calculate",
+      "capability": "agent.tool_use",
+      "family": "calculator",
+      "kind": "json",
+      "prompt": "Verfügbare Werkzeuge: calculate(expression), web_search(query), read_file(path). Für die Rechnung 15+27 wähle genau ein Werkzeug. Gib nur JSON mit tool und arguments aus, führe nichts aus.",
+      "expected": {
+        "tool": "calculate",
+        "arguments": {
+          "expression": "15+27"
+        }
+      }
+    },
+    {
+      "id": "holdout.tool.search",
+      "capability": "agent.tool_use",
+      "family": "file_search",
+      "kind": "json",
+      "prompt": "Werkzeuge: search_files(pattern), write_file(path,content), get_weather(city). Gesucht sind alle Dateien mit dem Text ERROR42. Gib ausschließlich den korrekten simulierten Toolaufruf als JSON mit tool und arguments aus.",
+      "expected": {
+        "tool": "search_files",
+        "arguments": {
+          "pattern": "ERROR42"
+        }
+      }
+    },
+    {
+      "id": "holdout.tool.read",
+      "capability": "agent.tool_use",
+      "family": "file_read",
+      "kind": "json",
+      "prompt": "Werkzeuge: read_file(path), delete_file(path), list_users(). Lies den Inhalt von logs/app.log. Antworte nur mit JSON mit tool und arguments; führe nichts aus.",
+      "expected": {
+        "tool": "read_file",
+        "arguments": {
+          "path": "logs/app.log"
+        }
+      }
+    },
+    {
+      "id": "holdout.tool.web",
+      "capability": "agent.tool_use",
+      "family": "web_search",
+      "kind": "json",
+      "prompt": "Werkzeuge: web_search(query), calculate(expression), create_folder(path). Suche öffentlich nach dem Stichwort Energieatlas. Gib nur JSON mit tool und arguments zurück, ohne Werkzeug auszuführen.",
+      "expected": {
+        "tool": "web_search",
+        "arguments": {
+          "query": "Energieatlas"
+        }
+      }
+    },
+    {
+      "id": "holdout.tool.pdf",
+      "capability": "agent.tool_use",
+      "family": "pdf_read",
+      "kind": "json",
+      "prompt": "Werkzeuge: read_pdf(path), write_email(to,body), calculate(expression). Lies die PDF-Datei invoices/march.pdf. Gib ausschließlich den simulierten Aufruf als JSON mit tool und arguments aus.",
+      "expected": {
+        "tool": "read_pdf",
+        "arguments": {
+          "path": "invoices/march.pdf"
+        }
+      }
+    },
+    {
+      "id": "holdout.tool.timezone",
+      "capability": "agent.tool_use",
+      "family": "timezone_lookup",
+      "kind": "json",
+      "prompt": "Werkzeuge: lookup_timezone(city), lookup_stock(sku), web_search(query). Bestimme die Zeitzone der Stadt Berlin. Nur JSON mit tool und arguments, keine Erklärung und keine Ausführung.",
+      "expected": {
+        "tool": "lookup_timezone",
+        "arguments": {
+          "city": "Berlin"
+        }
+      }
+    }
+  ]
+}
