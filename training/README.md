@@ -1,5 +1,33 @@
 # AION-U1 Training
 
+## Capability-first: Offline-Pilot
+
+Ohne API-Key und ohne externe Teacher lassen sich verifizierbare Aufgaben
+und Kandidaten erzeugen. Die Standardkonfiguration erzeugt 100 Aufgaben
+je Familie (Mathematik, JSON, simulierte Tool-Auswahl), insgesamt 300.
+
+```bash
+python -m aion_u1.training.offline --output-dir data/generated/offline_v1 --count-per-family 100 --seed 42
+```
+
+Optional `--include-code` ergänzt 100 Python-Aufgaben mit dem vorhandenen
+Docker-Verifier; dafür muss das Image python:3.12-slim bereits lokal
+verfügbar sein. Bei fehlgeschlagener Verifikation wird kein Datensatz
+exportiert. Der Output-Ordner muss neu sein.
+
+Der Generator exportiert Task-Bank, Kandidaten, Scores, Report und
+`best_pending_approval.jsonl`. Letztere Datei kann nach dokumentierter
+inhaltlicher und rechtlicher Prüfung mit dem bestehenden Freigabebefehl
+(`--block-pii`) und danach mit `prepare-sft --require-approved` verarbeitet
+werden. Keine automatische Lizenzbehauptung, keine automatische Freigabe.
+
+Dies ist ein deterministischer Vorlagen-Pilot, kein Qualitätsnachweis.
+Tool-Auswahl ist nicht Tool-Ausführung. Ein zufälliger Train/Eval-Split
+dieser Vorlagen misst keine Generalisierung; unabhängige Holdout-Familien,
+weitere Fähigkeiten, echte Tool-Umgebungen und GPU-Training folgen separat.
+Die bisherigen Teacher-Workflows bleiben als optionale Quellen erhalten;
+die unten beschriebene alte Reihenfolge ist nur für diesen Legacy-Pfad nötig.
+
 Commit 2 enthält die erste echte Unified-SFT-Pipeline.
 
 ## Reihenfolge
