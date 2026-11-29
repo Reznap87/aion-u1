@@ -8,7 +8,15 @@ import pytest
 from aion_u1.training.data import write_jsonl
 from aion_u1.training.offline_v2 import build_examples
 from aion_u1.training.ranking import rank_candidates
-from training.run_free_gpu_v3 import verify_candidates
+import importlib.util
+
+# training/ is a script directory, not an installed Python package.
+runner = Path(__file__).resolve().parents[1] / "training/run_free_gpu_v3.py"
+spec = importlib.util.spec_from_file_location("aion_v3_runner", runner)
+assert spec is not None and spec.loader is not None
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+verify_candidates = module.verify_candidates
 
 
 def pending_source(tmp_path):
