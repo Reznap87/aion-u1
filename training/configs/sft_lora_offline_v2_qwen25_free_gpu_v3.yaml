@@ -1,0 +1,53 @@
+# V3 GPU run: separately owner-approved, verified offline-v2 data (384 rows).
+# Must run on a FREE Kaggle/Colab GPU (no paid provider or teacher API).
+run:
+  name: aion-u1-capability-first-qwen25-free-gpu-v3
+  output_dir: artifacts/sft/offline_v2_qwen25_free_gpu_v3
+  seed: 42
+  resume_from_checkpoint: null
+  overwrite_output_dir: false
+
+data:
+  train_path: build/offline_v2/sft_train.jsonl
+  eval_path: build/offline_v2/sft_eval.jsonl
+  max_seq_length: 512
+  require_training_approval: true
+
+model:
+  base_model: Qwen/Qwen2.5-1.5B-Instruct
+  revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+  trust_remote_code: false
+  dtype: float32
+  attn_implementation: eager
+  license_acknowledged: true
+
+peft:
+  enabled: true
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  merge_and_save: false
+
+training:
+  # Float32-Adapter-Training vermeidet FP16-Underflow/NaN auf T4/P100.
+  # Rechenzeit höher; Modellgewichte und Metriken werden vor Erfolg geprüft.
+  num_train_epochs: 1
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 0.00005
+  weight_decay: 0.0
+  warmup_ratio: 0.03
+  lr_scheduler_type: cosine
+  max_grad_norm: 1.0
+  optim: adamw_torch
+  logging_steps: 5
+  save_strategy: epoch
+  save_total_limit: 1
+  load_best_model_at_end: false
+  gradient_checkpointing: true
+  bf16: false
+  fp16: false
+  tf32: false
+  full_determinism: false
