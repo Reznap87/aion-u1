@@ -100,12 +100,16 @@ def evaluate_upgrade(reference: dict[str, Any], candidate: dict[str, Any],
     digest = reference.get("suite_sha256")
     _require(isinstance(digest, str) and SHA256_RE.fullmatch(digest),
              "Holdout must have a pinned SHA-256")
-    _require(reference.get("base_identity") ==
-             reference.get("adapter_identity", {}).get("base"),
-             "Reference adapter uses a different base model")
-    _require(candidate.get("base_identity") ==
-             candidate.get("adapter_identity", {}).get("base"),
-             "Candidate adapter uses a different base model")
+    for label, report in (("Reference", reference), ("Candidate", candidate)):
+        base_identity = report.get("base_identity")
+        _require(isinstance(base_identity, dict)
+                 and base_identity.get("adapter") is None
+                 and isinstance(base_identity.get("base"), dict)
+                 and base_identity["base"].get("kind") in {"hub", "local"},
+                 f"{label} baseline has no immutable model identity")
+        _require(base_identity["base"] ==
+                 report.get("adapter_identity", {}).get("base"),
+                 f"{label} adapter uses a different base model")
     old_digest = _adapter_digest(reference)
     new_digest = _adapter_digest(candidate)
     _require(old_digest != new_digest, "Candidate adapter equals reference")
